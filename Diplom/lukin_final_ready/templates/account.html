@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Личный кабинет • L'ukin{% endblock %}
+{% block content %}
+<section class="account-layout">
+  <div class="panel">
+    <div class="section-head">
+      <h2>Личный кабинет</h2>
+      <span class="hero-kicker profile-kicker"><span class="profile-icon">♥</span>{{ user.full_name }}</span>
+    </div>
+    <form method="post" class="checkout-form">
+      <label>Имя<input name="full_name" value="{{ user.full_name }}" required></label>
+      <label>Телефон<input type="tel" inputmode="tel" data-phone-mask name="phone" pattern="^(?:\+7|8)\s?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}$" placeholder="+7 (999) 123-45-67" value="{{ user.phone or '' }}"></label>
+      <div class="delivery-fields profile-address-fields">
+        <label>Город<input name="city" value="{{ user.city or '' }}"></label>
+        <label>Улица<input name="street" value="{{ user.street or '' }}"></label>
+        <label>Дом<input name="house" value="{{ user.house or '' }}"></label>
+        <label>Квартира<input name="apartment" value="{{ user.apartment or '' }}"></label>
+      </div>
+      <button class="btn" type="submit">Сохранить профиль</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>История заказов</h3>
+    {% if orders %}
+      <div class="orders-list">
+        {% for order in orders %}
+          <article class="order-card" data-order-card>
+            <div class="order-top">
+              <div>
+                <strong>Заказ №{{ order.id }}</strong>
+                <div class="muted">{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+              </div>
+              <div class="price-small">{{ '%.0f'|format(order.total) }} ₽</div>
+            </div>
+            <div class="muted">Статус: {{ order.status }}</div>
+            <div class="order-items">
+              {% for item in order.items %}
+                <span class="tag">{{ item.product_name }} × {{ item.quantity }}</span>
+              {% endfor %}
+            </div>
+            {% if order.status not in ['Запрос на отмену', 'Отменён', 'Отправлен', 'Завершён', 'Завершен'] %}
+              <button class="btn ghost cancel-order-trigger" type="button" data-toggle-cancel>Отменить заказ</button>
+              <form class="inline-form cancel-order-form" method="post" action="{{ url_for('account_order_cancel', order_id=order.id) }}" data-cancel-form hidden>
+                <label>Номер телефона для связи<input type="tel" inputmode="tel" data-phone-mask name="contact_phone" required pattern="^(?:\+7|8)\s?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}$" placeholder="+7 (999) 123-45-67"></label>
+                <button class="btn danger" type="submit">Подтвердить отмену</button>
+              </form>
+            {% else %}
+              {% if order.status == 'Запрос на отмену' %}
+                <div class="cancel-thanks">Спасибо, мы обязательно свяжемся с вами в ближайшее время для уточнения информации</div>
+              {% endif %}
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Пока нет заказов</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

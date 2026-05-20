@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Панель управления • L'ukin{% endblock %}
+{% block content %}
+<section class="admin-layout">
+  <div class="panel admin-card">
+    <span class="hero-kicker">L'ukin Admin</span>
+    <h2>Панель управления</h2>
+    <p>Категории, товары, изображения и заказы — всё управляется из одной панели.</p>
+    <div class="admin-top-actions">
+      <a class="btn ghost" href="{{ url_for('admin_product_new') }}">Новый товар</a>
+      <form method="post" action="{{ url_for('admin_category_add') }}" class="inline-form category-inline">
+        <input name="name" placeholder="Новая категория" required>
+        <button class="btn" type="submit">Добавить категорию</button>
+      </form>
+    </div>
+  </div>
+
+
+
+  <div class="panel">
+    <div class="section-head">
+      <h3>Главная страница</h3>
+      <a class="text-link" href="{{ url_for('index') }}">Открыть сайт</a>
+    </div>
+    <div class="admin-home-preview">
+      <div><strong>{{ home_settings.hero_kicker }}</strong></div>
+      <div>{{ home_settings.hero_title }}</div>
+      <div class="muted">{{ home_settings.hero_text }}</div>
+      <div class="tag-list">
+        <span class="tag">{{ home_settings.values_title }}</span>
+        <span class="tag">{{ home_settings.values_item_1 }}</span>
+        <span class="tag">{{ home_settings.values_item_2 }}</span>
+        <span class="tag">{{ home_settings.values_item_3 }}</span>
+      </div>
+    </div>
+    <div class="admin-top-actions">
+      <a class="btn ghost" href="{{ url_for('index') }}#catalog">Перейти на сайт</a>
+      <a class="btn" href="{{ url_for('index') }}">Редактировать на главной</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Логотип сайта</h3>
+    <div class="logo-admin-box">
+      <img class="logo-preview" src="{{ logo_url }}" alt="L'ukin logo">
+      <form method="post" action="{{ url_for('admin_logo_upload') }}" enctype="multipart/form-data" class="inline-form logo-upload-form">
+        <input type="file" name="logo" accept="image/*,.svg">
+        <button class="btn" type="submit">Обновить логотип</button>
+      </form>
+      <p class="muted">Лучше использовать аккуратное изображение с прозрачным фоном или SVG.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Категории</h3>
+    <div class="tag-list">
+      {% for category in categories %}
+        <span class="tag">{{ category.name }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Товары</h3>
+    <div class="admin-list">
+      {% for product in products %}
+        <div class="admin-row">
+          <div class="admin-product-thumb-wrap">
+            {% if product.image %}
+              <img class="admin-thumb" src="{{ url_for('static', filename='uploads/' ~ product.image) }}" alt="{{ product.name }}">
+            {% else %}
+              <div class="admin-thumb placeholder">L</div>
+            {% endif %}
+            <div>
+              <strong>{{ product.name }}</strong>
+              <div class="muted">{{ '%.0f'|format(product.price) }} ₽ • {{ product.category.name }}</div>
+              <div class="muted">{{ 'Активен' if product.is_active else 'Скрыт' }}</div>
+            </div>
+          </div>
+          <div class="row-actions">
+            <a class="btn ghost" href="{{ url_for('admin_product_edit', product_id=product.id) }}">Изменить</a>
+            <form method="post" action="{{ url_for('admin_product_delete', product_id=product.id) }}" onsubmit="return confirm('Удалить товар?')">
+              <button class="btn danger" type="submit">Удалить</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <p class="muted">Пока нет товаров</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Заказы</h3>
+    <div class="orders-list">
+      {% for order in orders %}
+        <article class="order-card">
+          <div class="order-top">
+            <div>
+              <strong>Заказ №{{ order.id }}</strong>
+              <div class="muted">{{ order.customer_name }} • {{ order.phone }}</div>
+              <div class="muted">Способ: {{ order.delivery_method }}</div>
+              <div class="muted">{{ order.address }}</div>
+              {% if order.cancel_contact_phone %}<div class="muted">Для связи: {{ order.cancel_contact_phone }}</div>{% endif %}
+              {% if order.user %}<div class="muted">Аккаунт: {{ order.user.username }}</div>{% endif %}
+            </div>
+            <div class="price-small">{{ '%.0f'|format(order.total) }} ₽</div>
+          </div>
+          <div class="muted">Статус: {{ order.status }}</div>
+          <form method="post" action="{{ url_for('admin_order_status', order_id=order.id) }}" class="inline-form status-form">
+            <select name="status">
+              {% for st in ['Новый', 'В обработке', 'Отправлен', 'Завершён'] %}
+                <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn" type="submit">Сохранить</button>
+          </form>
+          <div class="order-items">
+            {% for item in order.items %}
+              <span class="tag">{{ item.product_name }} × {{ item.quantity }}</span>
+            {% endfor %}
+          </div>
+        </article>
+      {% else %}
+        <p class="muted">Заказов пока нет</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Клиенты</h3>
+    <div class="admin-users">
+      {% for user in users %}
+        <div class="user-card">
+          <strong>{{ user.full_name }}</strong>
+          <div class="muted">{{ user.username }}{% if user.role == 'admin' %} • admin{% endif %}</div>
+        </div>
+      {% else %}
+        <p class="muted">Пока нет зарегистрированных клиентов</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Заказ оформлен • L'ukin{% endblock %}
+{% block content %}
+<div class="panel success narrow">
+  <span class="hero-kicker">Спасибо за заказ</span>
+  <h2>Заказ №{{ order.id }} оформлен</h2>
+  <p>Мы получили заявку и скоро свяжемся с клиентом.</p>
+  <p><strong>Сумма:</strong> {{ '%.0f'|format(order.total) }} ₽</p>
+  <a class="btn" href="{{ url_for('index') }}">Вернуться в каталог</a>
+</div>
+{% endblock %}

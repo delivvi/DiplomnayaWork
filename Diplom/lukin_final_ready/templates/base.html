@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f241d">
+  <title>{% block title %}L'ukin{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="L'ukin">
+      <img class="site-logo" src="{{ site_logo_url }}" alt="L'ukin">
+    </a>
+
+    <nav class="nav">
+      <a href="{{ url_for('index') }}">Каталог</a>
+      <a href="{{ url_for('cart_view') }}">Корзина <span class="badge" data-cart-count>{{ cart_count }}</span></a>
+      {% if is_admin %}
+        <a class="admin-link" href="{{ url_for('admin_dashboard') }}">Редактирование</a>
+      {% endif %}
+      {% if current_user %}
+        <a class="profile-chip" href="{{ url_for('account') }}">
+          <span class="profile-icon">♥</span>
+          <span class="profile-name">{{ current_user.full_name }}</span>
+        </a>
+        <a class="nav-logout" href="{{ url_for('auth_logout') }}">Выход</a>
+      {% else %}
+        <a href="{{ url_for('auth_login') }}">Вход</a>
+        <a href="{{ url_for('auth_register') }}">Регистрация</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% if is_admin %}
+    <div class="admin-quickbar">
+      <a class="btn ghost" href="{{ url_for('index') }}">Редактировать главную</a>
+      <a class="btn ghost" href="{{ url_for('admin_dashboard') }}">Панель админа</a>
+    </div>
+  {% endif %}
+
+  <main class="page-wrap">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer-grid">
+      <div>
+        <strong>ООО «КрутыеЛюди»</strong>
+        <p>CEO Лукин Иван</p>
+      </div>
+      <div>
+        <strong>Остались вопросы? Свяжись с нами:</strong>
+        <p><a href="mailto:Lukinivan@mail.ru">Lukinivan@mail.ru</a></p>
+        <p><a href="tel:+74954954995">+7 495 495 4995</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const toast = (message) => {
+        if (!message) return;
+        const host = document.querySelector('.flash-stack') || document.body;
+        const node = document.createElement('div');
+        node.className = 'flash';
+        node.textContent = message;
+        if (host.classList && host.classList.contains('flash-stack')) {
+          host.prepend(node);
+        } else {
+          node.style.position = 'fixed';
+          node.style.left = '50%';
+          node.style.top = '24px';
+          node.style.transform = 'translateX(-50%)';
+          node.style.zIndex = '80';
+          node.style.maxWidth = 'min(680px, calc(100vw - 24px))';
+          document.body.appendChild(node);
+          setTimeout(() => node.remove(), 2200);
+        }
+      };
+
+      const cartCountNode = document.querySelector('[data-cart-count]');
+      const updateCartCount = (count) => {
+        if (cartCountNode && Number.isFinite(count)) cartCountNode.textContent = String(count);
+      };
+
+      const formatRussianPhone = (raw) => {
+        let digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.length > 0 && digits[0] === '8') digits = '7' + digits.slice(1);
+        if (digits[0] !== '7') digits = '7' + digits;
+        digits = digits.slice(0, 11);
+        let out = '+7';
+        if (digits.length > 1) out += ' (' + digits.slice(1, 4);
+        if (digits.length >= 4) out += ') ' + digits.slice(4, 7);
+        if (digits.length >= 7) out += '-' + digits.slice(7, 9);
+        if (digits.length >= 9) out += '-' + digits.slice(9, 11);
+        return out;
+      };
+
+      document.querySelectorAll('input[type="tel"][data-phone-mask]').forEach((input) => {
+        input.addEventListener('input', () => {
+          const pos = input.selectionStart || 0;
+          input.value = formatRussianPhone(input.value);
+          try { input.setSelectionRange(pos, pos); } catch (e) {}
+        });
+        if (input.value) input.value = formatRussianPhone(input.value);
+      });
+
+      document.querySelectorAll('.add-to-cart-form').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+          });
+          if (response.ok) {
+            try {
+              const data = await response.json();
+              updateCartCount(data.cart_count);
+              toast(data.message);
+            } catch (e) {
+              form.submit();
+            }
+          } else {
+            form.submit();
+          }
+        });
+      });
+
+      const cartForm = document.querySelector('.cart-form');
+      if (cartForm) {
+        const totalNode = document.querySelector('[data-cart-total]');
+        const items = Array.from(cartForm.querySelectorAll('[data-cart-item]'));
+        const recalc = () => {
+          let total = 0;
+          items.forEach((item) => {
+            const price = parseFloat(item.dataset.price || '0');
+            const input = item.querySelector('input[type="number"]');
+            const subtotalNode = item.querySelector('[data-item-subtotal]');
+            const qty = Math.max(0, Math.min(99, parseInt(input.value || '0', 10) || 0));
+            input.value = qty;
+            const subtotal = price * qty;
+            total += subtotal;
+            if (subtotalNode) subtotalNode.textContent = `${Math.round(subtotal)} ₽`;
+          });
+          if (totalNode) totalNode.textContent = `${Math.round(total)} ₽`;
+        };
+        let timer = null;
+        cartForm.addEventListener('input', (event) => {
+          if (event.target.matches('input[type="number"]')) {
+            recalc();
+            clearTimeout(timer);
+            timer = setTimeout(() => cartForm.requestSubmit(), 250);
+          }
+        });
+        cartForm.addEventListener('change', recalc);
+        recalc();
+      }
+
+      const deliveryRadios = document.querySelectorAll('input[name="delivery_method"]');
+      const deliveryFields = document.querySelector('[data-delivery-fields]');
+      if (deliveryRadios.length && deliveryFields) {
+        const syncDelivery = () => {
+          const selected = document.querySelector('input[name="delivery_method"]:checked');
+          const isDelivery = selected && selected.value === 'Доставка';
+          deliveryFields.style.display = isDelivery ? 'grid' : 'none';
+          deliveryFields.querySelectorAll('input').forEach((input) => {
+            input.required = isDelivery;
+          });
+        };
+        deliveryRadios.forEach((radio) => radio.addEventListener('change', syncDelivery));
+        syncDelivery();
+      }
+
+      const cancelButtons = document.querySelectorAll('[data-toggle-cancel]');
+      cancelButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          const card = button.closest('[data-order-card]');
+          const form = card && card.querySelector('[data-cancel-form]');
+          if (form) form.hidden = !form.hidden;
+        });
+      });
+
+      const modalButtons = document.querySelectorAll('[data-open-modal]');
+      const modalClosers = document.querySelectorAll('[data-close-modal]');
+      modalButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          const target = document.querySelector(button.dataset.openModal);
+          if (target) target.showModal();
+        });
+      });
+      modalClosers.forEach((button) => {
+        button.addEventListener('click', () => {
+          const dialog = button.closest('dialog');
+          if (dialog) dialog.close();
+        });
+      });
+
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        document.body.classList.add('telegram-webapp');
+      }
+    })();
+  </script>
+</body>
+</html>

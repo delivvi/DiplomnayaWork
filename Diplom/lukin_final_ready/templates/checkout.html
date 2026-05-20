@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Оформление заказа • L'ukin{% endblock %}
+{% block content %}
+<section class="checkout-layout">
+  <div class="panel">
+    <h2>Оформление заказа</h2>
+    <form method="post" class="checkout-form">
+      <label>Имя<input name="customer_name" required value="{{ default_name }}"></label>
+      <label>Телефон<input type="tel" inputmode="tel" data-phone-mask name="phone" required pattern="^(?:\+7|8)\s?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}$" placeholder="+7 (999) 123-45-67" value="{{ default_phone }}"></label>
+
+      <div class="delivery-choice">
+        <label class="radio-row"><input type="radio" name="delivery_method" value="Самовывоз" {% if delivery_method == 'Самовывоз' %}checked{% endif %}> Самовывоз</label>
+        <label class="radio-row"><input type="radio" name="delivery_method" value="Доставка" {% if delivery_method == 'Доставка' %}checked{% endif %}> Доставка</label>
+      </div>
+
+      <div class="pickup-box">
+        <strong>Адрес самовывоза</strong>
+        <p>Москва, Дубининская улица, 25, стр. 1 • этаж 1</p>
+      </div>
+
+      <div class="pickup-box payment-box">
+        <strong>Оплата</strong>
+        <p>Наличными при получении</p>
+      </div>
+
+      <div class="delivery-fields" data-delivery-fields>
+        <label>Город<input name="city" value="{{ city }}"></label>
+        <label>Улица<input name="street" value="{{ street }}"></label>
+        <label>Дом<input name="house" value="{{ house }}"></label>
+        <label>Квартира<input name="apartment" value="{{ apartment }}"></label>
+      </div>
+
+      <label>Комментарий<textarea name="comment"></textarea></label>
+      <button class="btn" type="submit">Подтвердить заказ</button>
+    </form>
+  </div>
+
+  <div class="panel order-summary">
+    <h3>Ваш заказ</h3>
+    {% for item in items %}
+      <div class="summary-row">
+        <span>{{ item.product.name }} × {{ item.quantity }}</span>
+        <span>{{ '%.0f'|format(item.subtotal) }} ₽</span>
+      </div>
+    {% endfor %}
+    <hr>
+    <div class="summary-row total">
+      <strong>Итого</strong>
+      <strong>{{ '%.0f'|format(total) }} ₽</strong>
+    </div>
+  </div>
+</section>
+{% endblock %}

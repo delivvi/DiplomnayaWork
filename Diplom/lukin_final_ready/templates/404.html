@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Страница не найдена • L'ukin{% endblock %}
+{% block content %}
+<div class="panel narrow">
+  <h2>404</h2>
+  <p>Страница не найдена.</p>
+  <a class="btn" href="{{ url_for('index') }}">На главную</a>
+</div>
+{% endblock %}

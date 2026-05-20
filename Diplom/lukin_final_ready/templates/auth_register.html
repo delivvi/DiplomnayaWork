@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация • L'ukin{% endblock %}
+{% block content %}
+<div class="panel narrow">
+  <h2>Регистрация</h2>
+  <form method="post" class="checkout-form">
+    <input type="hidden" name="next" value="{{ next_target }}">
+    <label>Имя<input name="full_name" required></label>
+    <label>Логин<input name="username" required></label>
+    <label>Телефон<input type="tel" inputmode="tel" data-phone-mask name="phone" pattern="^(?:\+7|8)\s?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}$" placeholder="+7 (999) 123-45-67"></label>
+    <div class="delivery-fields profile-address-fields">
+      <label>Город<input name="city"></label>
+      <label>Улица<input name="street"></label>
+      <label>Дом<input name="house"></label>
+      <label>Квартира<input name="apartment"></label>
+    </div>
+    <label>Пароль<input type="password" name="password" required></label>
+    <label>Повтор пароля<input type="password" name="password2" required></label>
+    <button class="btn" type="submit">Создать аккаунт</button>
+  </form>
+  <p class="muted">Уже есть аккаунт? <a class="text-link" href="{{ url_for('auth_login', next=next_target) }}">Войти</a></p>
+</div>
+{% endblock %}
